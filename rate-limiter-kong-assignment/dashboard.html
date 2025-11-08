@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>API Rate Limit Dashboard</title>
+  <style>
+    body { font-family: Arial; padding: 20px; background: #f9f9f9; }
+    .card { background: white; padding: 15px; border-radius: 10px; width: 350px; box-shadow: 0 0 5px #ccc; }
+    #status { font-weight: bold; }
+    #code { font-weight: bold; }
+    button { margin-top: 10px; padding: 8px 12px; border-radius: 5px; border: none; background: #007bff; color: white; cursor: pointer; }
+    button:hover { background: #0056b3; }
+  </style>
+</head>
+<body>
+<h2>API Rate Limit Monitor</h2>
+<div class="card">
+  <p>Remaining requests: <span id="remaining">5</span></p>
+  <p>Status: <span id="status">OK</span></p>
+  <p>HTTP Response Code: <span id="code">200</span></p>
+  <button onclick="callApi()">Hit API</button>
+</div>
+
+<script>
+  let totalRequests = 5; // max per window
+  let remaining = totalRequests;
+
+  async function callApi() {
+    try {
+      const res = await fetch('http://localhost:8082/proxy/api/hello');
+
+      document.getElementById('code').innerText = res.status;
+
+      if (res.status === 429) {
+        document.getElementById('status').innerText = 'LIMIT EXCEEDED';
+        document.getElementById('status').style.color = 'red';
+        remaining = 0;
+      } else if (res.status >= 200 && res.status < 300) {
+        document.getElementById('status').innerText = 'OK';
+        document.getElementById('status').style.color = 'green';
+        remaining--;
+        if (remaining < 0) remaining = 0;
+      } else {
+        document.getElementById('status').innerText = 'ERROR';
+        document.getElementById('status').style.color = 'orange';
+      }
+
+      document.getElementById('remaining').innerText = remaining;
+
+    } catch (err) {
+      document.getElementById('status').innerText = 'NETWORK ERROR';
+      document.getElementById('status').style.color = 'orange';
+      document.getElementById('code').innerText = '-';
+    }
+  }
+
+  // Reset remaining requests every 10 seconds (matches Rate Limiter window)
+  setInterval(() => { remaining = totalRequests; }, 10000);
+</script>
+</body>
+</html>
